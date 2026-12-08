@@ -5,7 +5,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # The fork's default branch is webxdc; its main is a stale upstream mirror.
+    branches: [webxdc]
   pull_request:
   workflow_dispatch:
 
@@ -42,7 +43,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/webxdc' }}
 
       - name: Quality gate
         run: cargo xtask ci
