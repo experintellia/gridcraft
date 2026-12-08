@@ -1,0 +1,115 @@
+# The fork's own regression tests (packaging/webxdc/fork-tests.sh, listed in
+# packaging/webxdc/fork-tests.txt, explained in docs/fork-patches.md): every fork-only fix keeps
+# the test that pins it through every upstream rebase. A file of its own, apart from upstream's
+# CI, so rebasing onto upstream never conflicts here.
+#
+# Weekly (and by hand) the `upstream-canary` job also merges storytold/gridcraft's main into the
+# fork in the runner, never pushed, and runs the same tests there: an early warning that an
+# upstream change breaks a fork fix, and the conflict count the next rebase will face.
+name: Fork regressions
+
+on:
+  push:
+    branches: [webxdc]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1" # Mondays 05:17 UTC, before the weekly testing report
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-regressions-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The last Rust release the fork was green on. Newer clippy and rustc reject code from upstream's
+  # tree as it stands (1.100: clippy::needless_bool, a duplicated attribute); raise this with the
+  # upstream rebase, which brings upstream's fixes for them.
+  RUST_TOOLCHAIN: "1.99.1"
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # No debuginfo: faster test builds and a smaller cache; results don't change.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+jobs:
+  fork-tests:
+    name: fork regression tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Linux build dependencies (winit, wgpu, rfd)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev \
+            libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers
+
+      - name: Install Rust (pinned)
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          shared-key: fork-tests
+          save-if: ${{ github.ref == 'refs/heads/webxdc' }}
+
+      - name: Fork regression tests
+        run: packaging/webxdc/fork-tests.sh --locked
+
+  upstream-canary:
+    name: fork tests on upstream main (not pushed)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Merge upstream main into the fork (in the runner only)
+        id: merge
+        run: |
+          git config user.name "fork canary"
+          git config user.email "canary@localhost"
+          git fetch --no-tags --quiet https://github.com/storytold/gridcraft.git main
+          behind=$(git rev-list --count HEAD..FETCH_HEAD)
+          ahead=$(git rev-list --count FETCH_HEAD..HEAD)
+          {
+            echo "## Upstream canary"
+            echo "- upstream main: $(git rev-parse --short FETCH_HEAD), the fork is $behind commits behind and $ahead ahead"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if git merge --no-edit --quiet FETCH_HEAD; then
+            echo "- merge: clean" >> "$GITHUB_STEP_SUMMARY"
+            echo "clean=true" >> "$GITHUB_OUTPUT"
+          else
+            files=$(git diff --name-only --diff-filter=U)
+            {
+              echo "- merge: $(wc -l <<<"$files") conflicting files, fork tests not run on upstream"
+              echo '```'
+              echo "$files"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            git merge --abort
+            exit 1
+          fi
+
+      - name: Install Linux build dependencies (winit, wgpu, rfd)
+        if: steps.merge.outputs.clean == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev \
+            libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers
+
+      - name: Install Rust (pinned)
+        if: steps.merge.outputs.clean == 'true'
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+
+      - name: Fork regression tests on upstream main
+        if: steps.merge.outputs.clean == 'true'
+        run: packaging/webxdc/fork-tests.sh

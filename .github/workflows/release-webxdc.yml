@@ -48,6 +48,9 @@ jobs:
           cp "$DIST/gridcraft-$VERSION.xdc" gridcraft.xdc
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
+      - name: Check the .xdc (packaging/webxdc/check-xdc.sh)
+        run: packaging/webxdc/check-xdc.sh gridcraft.xdc gridcraft
+
       - name: Publish to the release
         env:
           GH_TOKEN: ${{ github.token }}
