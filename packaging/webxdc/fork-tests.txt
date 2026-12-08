@@ -14,10 +14,10 @@ cargo gridcraft-web collab::tests::paste_ships_the_workbook_it_left
 cargo gridcraft-web collab::tests::a_new_chat_has_no_workbook_until_someone_starts_one
 cargo gridcraft-web collab::tests::opening_a_file_replaces_the_shared_workbook
 cargo gridcraft-web collab::tests::passwords_stay_here
-cargo gridcraft-ui-egui a_single_document_host_offers_no_other_workbooks
-cargo gridcraft-ui-egui the_start_screen_offers_a_blank_workbook_or_a_file
-cargo gridcraft-ui-egui a_single_document_host_gets_the_decrypted_file_not_the_password
-cargo gridcraft-ui-egui a_password_file_picked_on_the_start_screen_asks_before_replacing_a_new_workbook
+cargo gridcraft-ui-egui file_menu::a_single_document_host_offers_no_other_workbooks
+cargo gridcraft-ui-egui file_menu::the_start_screen_offers_a_blank_workbook_or_a_file
+cargo gridcraft-ui-egui open_encrypted::a_single_document_host_gets_the_decrypted_file_not_the_password
+cargo gridcraft-ui-egui open_encrypted::a_password_file_picked_on_the_start_screen_asks_before_replacing_a_new_workbook
 
 # 174e9b01 undo takes back only your own changes (#2)
 cargo gridcraft-web collab::tests::undo_takes_back_only_your_own_changes
@@ -30,11 +30,12 @@ cargo gridcraft-web collab::tests::undoing_an_open_puts_the_workbook_back
 # 2a97c337 title after the opened file; ad26ef13 rename on File > Info; c04c0fd4 undo takes back renames
 cargo gridcraft-web collab::tests::a_rename_reaches_everyone
 cargo gridcraft-engine tests::rename_titles_an_unsaved_workbook
+cargo gridcraft-web host_save::tests::a_saved_name_replaces_a_rename_and_leaves_the_workbook_clean
 
 # 1eda0231 collaborators' selections live; d60e9bce presence review fixes
-cargo gridcraft-ui-egui a_collaborators_active_cell_is_tagged_with_their_name
-cargo gridcraft-ui-egui a_collaborator_on_another_sheet_or_document_is_not_drawn
-cargo gridcraft-ui-egui hostile_peers_never_panic
+cargo gridcraft-ui-egui collaborators::a_collaborators_active_cell_is_tagged_with_their_name
+cargo gridcraft-ui-egui collaborators::a_collaborator_on_another_sheet_or_document_is_not_drawn
+cargo gridcraft-ui-egui collaborators::hostile_peers_never_panic
 
 # 61e3471d zoom is each member's own; 3fde9328 by sheet name; 84c7fc2a an opened file's zoom stands
 cargo gridcraft-web collab::tests::zoom_is_each_members_own
@@ -44,41 +45,41 @@ cargo gridcraft-web collab::tests::a_zoom_follows_its_sheet_when_someone_inserts
 cargo gridcraft-engine io::tests::base64_round_trips_every_byte_and_refuses_other_characters
 
 # ea289bed, 8cc33077 no Save/Print, phone width; b3cfaa84, 426ce2ec, 0990d6c6 formula bar (#15)
-cargo gridcraft-ui-egui the_ribbon_tabs_swipe_sideways
-cargo gridcraft-ui-egui the_command_palette_fits
-cargo gridcraft-ui-egui the_formula_field_keeps_its_width
-cargo gridcraft-ui-egui fx_goes_before_the_name_box
-cargo gridcraft-ui-egui a_hidden_name_box_forgets_what_was_typed
-cargo gridcraft-ui-egui a_formula_bar_with_no_room_does_not_panic
+cargo gridcraft-ui-egui phone_width::the_ribbon_tabs_swipe_sideways
+cargo gridcraft-ui-egui phone_width::the_command_palette_fits
+cargo gridcraft-ui-egui phone_width::the_formula_field_keeps_its_width
+cargo gridcraft-ui-egui phone_width::fx_goes_before_the_name_box
+cargo gridcraft-ui-egui phone_width::a_hidden_name_box_forgets_what_was_typed
+cargo gridcraft-ui-egui phone_width::a_formula_bar_with_no_room_does_not_panic
 
 # 27ef3e49 .. ede79870 typing and gestures on touch screens (#14, #16, #26)
-cargo gridcraft-ui-egui a_tap_on_the_active_cell_edits_it_with_the_keyboard_up
-cargo gridcraft-ui-egui a_tap_elsewhere_only_selects
-cargo gridcraft-ui-egui a_tap_on_the_formula_bar_keeps_the_keyboard_up
-cargo gridcraft-ui-egui a_mouse_click_on_the_active_cell_does_not_edit_even_after_a_touch
-cargo gridcraft-ui-egui a_tap_on_the_text_input_over_the_active_cell_edits_it
-cargo gridcraft-ui-egui no_text_input_over_an_active_cell_scrolled_out_of_view
-cargo gridcraft-ui-egui checkbox_cells_keep_their_tap
-cargo gridcraft-ui-egui a_tap_reported_while_editing_does_not_edit_again_afterwards
-cargo gridcraft-ui-egui enter_after_a_tap_started_edit_keeps_the_keyboard_up_for_the_next_cell
-cargo gridcraft-ui-egui a_tap_elsewhere_lets_the_kept_keyboard_go
-cargo gridcraft-ui-egui enter_without_touch_lets_the_ime_go
-cargo gridcraft-ui-egui a_tap_on_the_text_input_over_the_name_box_focuses_it
-cargo gridcraft-ui-egui a_tap_on_the_text_input_over_a_dialog_field_focuses_it
-cargo gridcraft-ui-egui no_text_input_over_a_field_a_dialog_covers
-cargo gridcraft-ui-egui no_text_input_over_a_field_a_popup_covers_in_part
-cargo gridcraft-ui-egui a_tap_on_the_text_input_over_the_active_cell_still_edits_it
-cargo gridcraft-ui-egui a_drag_from_the_text_input_over_the_active_cell_pans
-cargo gridcraft-ui-egui a_long_press_on_the_text_input_over_the_active_cell_opens_the_context_menu
-cargo gridcraft-ui-egui a_long_press_on_the_text_input_over_the_active_cell_then_a_drag_selects
-cargo gridcraft-ui-egui a_long_press_then_a_drag_selects
-cargo gridcraft-ui-egui a_long_press_lifted_still_opens_the_context_menu
-cargo gridcraft-ui-egui the_text_input_covers_most_of_the_active_cell
-cargo gridcraft-ui-egui a_filter_header_keeps_its_tap
-cargo gridcraft-ui-egui enter_after_a_formula_keeps_the_keyboard_up
-cargo gridcraft-ui-egui a_composing_keyboard_types_into_the_next_cell
-cargo gridcraft-ui-egui the_text_input_stays_over_the_next_cell_while_the_keyboard_is_kept_up
-cargo gridcraft-ui-egui a_desktop_touchscreen_lets_the_ime_go_after_enter
+cargo gridcraft-ui-egui touch_typing::a_tap_on_the_active_cell_edits_it_with_the_keyboard_up
+cargo gridcraft-ui-egui touch_typing::a_tap_elsewhere_only_selects
+cargo gridcraft-ui-egui touch_typing::a_tap_on_the_formula_bar_keeps_the_keyboard_up
+cargo gridcraft-ui-egui touch_typing::a_mouse_click_on_the_active_cell_does_not_edit_even_after_a_touch
+cargo gridcraft-ui-egui touch_typing::a_tap_on_the_text_input_over_the_active_cell_edits_it
+cargo gridcraft-ui-egui touch_typing::no_text_input_over_an_active_cell_scrolled_out_of_view
+cargo gridcraft-ui-egui touch_typing::checkbox_cells_keep_their_tap
+cargo gridcraft-ui-egui touch_typing::a_tap_reported_while_editing_does_not_edit_again_afterwards
+cargo gridcraft-ui-egui touch_typing::enter_after_a_tap_started_edit_keeps_the_keyboard_up_for_the_next_cell
+cargo gridcraft-ui-egui touch_typing::a_tap_elsewhere_lets_the_kept_keyboard_go
+cargo gridcraft-ui-egui touch_typing::enter_without_touch_lets_the_ime_go
+cargo gridcraft-ui-egui touch_typing::a_tap_on_the_text_input_over_the_name_box_focuses_it
+cargo gridcraft-ui-egui touch_typing::a_tap_on_the_text_input_over_a_dialog_field_focuses_it
+cargo gridcraft-ui-egui touch_typing::no_text_input_over_a_field_a_dialog_covers
+cargo gridcraft-ui-egui touch_typing::no_text_input_over_a_field_a_popup_covers_in_part
+cargo gridcraft-ui-egui touch_typing::a_tap_on_the_text_input_over_the_active_cell_still_edits_it
+cargo gridcraft-ui-egui touch_typing::a_drag_from_the_text_input_over_the_active_cell_pans
+cargo gridcraft-ui-egui touch_typing::a_long_press_on_the_text_input_over_the_active_cell_opens_the_context_menu
+cargo gridcraft-ui-egui touch_typing::a_long_press_on_the_text_input_over_the_active_cell_then_a_drag_selects
+cargo gridcraft-ui-egui touch_typing::a_long_press_then_a_drag_selects
+cargo gridcraft-ui-egui touch_typing::a_long_press_lifted_still_opens_the_context_menu
+cargo gridcraft-ui-egui touch_typing::the_text_input_covers_most_of_the_active_cell
+cargo gridcraft-ui-egui touch_typing::a_filter_header_keeps_its_tap
+cargo gridcraft-ui-egui touch_typing::enter_after_a_formula_keeps_the_keyboard_up
+cargo gridcraft-ui-egui touch_typing::a_composing_keyboard_types_into_the_next_cell
+cargo gridcraft-ui-egui touch_typing::the_text_input_stays_over_the_next_cell_while_the_keyboard_is_kept_up
+cargo gridcraft-ui-egui touch_typing::a_desktop_touchscreen_lets_the_ime_go_after_enter
 
 # 5cf5676d, d1d489ec no double-tap zoom; 529ca4bf size profile; 14c6440f glow; 11c3b132 gzipped wasm;
 # 91cc99d4, a1cc0e47, 824652da fork CI; 422b3057, bcabebc7, 0e7c66d1, b820b13f fork docs

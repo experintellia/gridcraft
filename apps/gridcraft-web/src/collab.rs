@@ -210,7 +210,7 @@ impl Collab {
         let op = Op {
             c: "file.open".into(),
             p: serde_json::json!({"name": name}),
-            s: wb.active_sheet,
+            s: wb.active_sheet(),
             sel: sel.clone(),
             a: s.prefs.user_name.clone(),
             wb: Some(wb),
@@ -266,7 +266,7 @@ impl Collab {
         let active = s.active_index();
         s.set_active(i);
         let Some((sheet, selection, revision, zooms)) = s.active().map(|d| {
-            (d.wb.active_sheet, d.selection.clone(), d.revision, d.wb.sheets.iter().map(|sh| (sh.name.clone(), sh.zoom)).collect::<Vec<_>>())
+            (d.wb.active_sheet(), d.selection.clone(), d.revision, d.wb.sheets.iter().map(|sh| (sh.name.clone(), sh.zoom)).collect::<Vec<_>>())
         }) else {
             return;
         };
@@ -291,8 +291,8 @@ impl Collab {
 
         if let Some(d) = s.active_mut() {
             let sheet = sheet.min(d.wb.sheets.len().saturating_sub(1));
-            if d.wb.active_sheet != sheet {
-                Arc::make_mut(&mut d.wb).active_sheet = sheet;
+            if d.wb.active_sheet() != sheet {
+                Arc::make_mut(&mut d.wb).active_sheet.set(sheet);
             }
             // By name: a sheet someone moved keeps this member's zoom. An opened file's zoom stands.
             for (name, z) in zooms.iter().filter(|_| !opened) {
@@ -315,7 +315,10 @@ impl Collab {
     /// Undo and Redo buttons, menus and `edit.undo`'s enabled state read.
     fn mirror(&self, s: &mut Session) {
         let history = |steps: &[Step]| -> Vec<HistoryEntry> {
-            steps.iter().map(|st| HistoryEntry { label: st.label.clone(), wb: st.before.clone(), selection: st.selection.clone() }).collect()
+            steps
+                .iter()
+                .map(|st| HistoryEntry { label: st.label.clone(), wb: st.before.clone(), selection: st.selection.clone(), retained_bytes: 0 })
+                .collect()
         };
         let active = s.active_index();
         let Some(i) = s.documents().iter().position(|d| d.uid == self.uid) else { return };
@@ -363,8 +366,8 @@ fn replay(s: &mut Session, json: &str) {
         log::warn!("skipped a shared `{}` this app can't run", op.c);
         return;
     }
-    if d.wb.active_sheet != op.s {
-        Arc::make_mut(&mut d.wb).active_sheet = op.s;
+    if d.wb.active_sheet() != op.s {
+        Arc::make_mut(&mut d.wb).active_sheet.set(op.s);
     }
     d.selection = op.sel;
     if !op.d.is_empty() {
@@ -381,7 +384,8 @@ fn replay(s: &mut Session, json: &str) {
     match op.wb {
         // As `Session::execute` records an undoable command.
         Some(wb) => {
-            d.undo.push(HistoryEntry { label: op.c, wb: d.wb.clone(), selection: d.selection.clone() });
+            // The shared history is capped by step count here, so the byte estimate isn't kept.
+            d.undo.push(HistoryEntry { label: op.c, wb: d.wb.clone(), selection: d.selection.clone(), retained_bytes: 0 });
             if d.undo.len() > UNDO_LIMIT {
                 d.undo.remove(0);
             }
@@ -421,7 +425,7 @@ fn push(steps: &mut Vec<Step>, step: Step) {
 /// results (recalculated). The active sheet and the zoom are each member's own.
 fn tree(wb: &Workbook) -> Option<Json> {
     let mut bare = wb.clone();
-    bare.active_sheet = 0;
+    bare.active_sheet.set(0);
     for sheet in &mut bare.sheets {
         let sheet = Arc::make_mut(sheet);
         sheet.cells = CellStore::new();
@@ -496,7 +500,7 @@ fn patched(wb: &Workbook, patches: &[Patch]) -> Option<Workbook> {
     let cells: Vec<Json> =
         t.get_mut("sheets")?.as_array_mut()?.iter_mut().map(|s| s.as_object_mut()?.insert("cells".into(), blank.clone())).collect::<Option<_>>()?;
     let mut out: Workbook = serde_json::from_value(t).ok()?;
-    out.active_sheet = wb.active_sheet.min(out.sheets.len().saturating_sub(1));
+    out.active_sheet.set(wb.active_sheet().min(out.sheets.len().saturating_sub(1)));
     out.preserved = wb.preserved.clone();
     out.source_dir = wb.source_dir.clone();
     for (i, (sheet, cells)) in out.sheets.iter_mut().zip(cells).enumerate() {
