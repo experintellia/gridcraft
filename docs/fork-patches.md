@@ -46,4 +46,7 @@ merge of upstream `main` for #26). ui-egui tests live in the `it` binary since u
 - **Test changes:** the dialog-field tests start with no field focused (upstream's dialogs now focus their
   first field on opening); the phone-width test applies the interface scale through `before_input`, as
   upstream's tests do; the desktop-touchscreen test allows upstream's grid IME request but not the kept keyboard.
+- **Upstream release notifications:** upstream added `notify-services.yml`, which tells ArtCraft's services about
+  a release. The fork runs it only on `storytold/gridcraft`, so a fork .xdc release notifies nobody upstream
+  (`fork_ci_releases_the_xdc_not_native_bundles`).
 - **Web renderer:** upstream's web shell moved to wgpu; the fork keeps glow (WebGL2) for size and reach.
