@@ -17,6 +17,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The last Rust release the fork was green on. Newer clippy and rustc reject code from upstream's
+  # tree as it stands (1.100: clippy::needless_bool, a duplicated attribute); raise this with the
+  # upstream rebase, which brings upstream's fixes for them.
+  RUST_TOOLCHAIN: "1.99.1"
+
 jobs:
   gate:
     name: cargo xtask ci
@@ -35,11 +41,11 @@ jobs:
             pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev \
             libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev mesa-vulkan-drivers
 
-      - name: Install Rust (stable + clippy, rustfmt, wasm32)
+      - name: Install Rust (pinned + clippy, rustfmt, wasm32)
         run: |
-          rustup toolchain install stable --profile minimal --component clippy,rustfmt \
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy,rustfmt \
             --target wasm32-unknown-unknown
-          rustup default stable
+          rustup default "$RUST_TOOLCHAIN"
 
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
