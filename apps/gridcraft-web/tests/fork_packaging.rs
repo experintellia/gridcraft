@@ -78,6 +78,7 @@ fn fork_ci_releases_the_xdc_not_native_bundles() {
     assert!(read(".github/workflows/release-webxdc.yml").contains("package.sh"));
     let sonar = read(".github/workflows/sonarcloud.yml");
     assert!(sonar.contains("github.repository == 'storytold/gridcraft'"), "SonarCloud runs upstream only");
+    assert!(read(".github/workflows/ci.yml").contains("branches: [main, webxdc]"), "CI runs on pushes to the fork's default branch");
     let notify = read(".github/workflows/notify-services.yml");
     assert!(notify.contains("github.repository == 'storytold/gridcraft'"), "a fork release notifies no upstream service");
 }

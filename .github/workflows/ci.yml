@@ -4,7 +4,8 @@ name: CI
 # suite's shared gate workflow in craft-common-actions.
 on:
   push:
-    branches: [main]
+    # The fork: its default branch is webxdc.
+    branches: [main, webxdc]
   pull_request:
   workflow_dispatch:
 
