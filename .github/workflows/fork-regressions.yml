@@ -81,8 +81,22 @@ jobs:
             echo "## Upstream canary"
             echo "- upstream main: $(git rev-parse --short FETCH_HEAD), the fork is $behind commits behind and $ahead ahead"
           } >> "$GITHUB_STEP_SUMMARY"
+          merged=false
           if git merge --no-edit --quiet FETCH_HEAD; then
-            echo "- merge: clean" >> "$GITHUB_STEP_SUMMARY"
+            merged=true
+          else
+            # The fork keeps its own workflows (it deletes upstream's release, FreeBSD…):
+            # a conflict there says nothing about the code, so keep the fork's side.
+            for f in $(git diff --name-only --diff-filter=U -- .github/workflows); do
+              if git cat-file -e "HEAD:$f" 2>/dev/null; then git checkout --ours -- "$f" && git add "$f"; else git rm -q "$f"; fi
+            done
+            if [ -z "$(git diff --name-only --diff-filter=U)" ]; then
+              git commit -q --no-edit
+              merged=true
+            fi
+          fi
+          if [ "$merged" = true ]; then
+            echo "- merge: clean (workflow conflicts resolved to the fork's side)" >> "$GITHUB_STEP_SUMMARY"
             echo "clean=true" >> "$GITHUB_OUTPUT"
           else
             files=$(git diff --name-only --diff-filter=U)
