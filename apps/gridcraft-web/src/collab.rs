@@ -655,6 +655,22 @@ mod tests {
     }
 
     #[test]
+    fn a_zoom_follows_its_sheet_when_someone_inserts_one_before_it() {
+        let (mut a, mut b) = (peer(1), peer(2));
+        run(&mut a.0, "cell.set", json!({"cell": "A1", "input": "1"}));
+        sync(&mut [&mut a, &mut b]);
+        run(&mut a.0, "view.zoom", json!({"percent": 175}));
+        // B puts a sheet in front: A's zoom stays on A's sheet, wherever it now stands.
+        run(&mut b.0, "home.insertSheet", json!({"name": "First", "before": 0}));
+        sync(&mut [&mut a, &mut b]);
+        let sheets = &a.0.active().unwrap().wb.sheets;
+        assert_eq!(sheets.len(), 2);
+        let zoom_of = |name: &str| sheets.iter().find(|sh| sh.name == name).map(|sh| sh.zoom);
+        assert_eq!(zoom_of("Sheet1"), Some(175));
+        assert_eq!(zoom_of("First"), Some(100));
+    }
+
+    #[test]
     fn paste_ships_the_workbook_it_left() {
         let (mut a, mut b) = (peer(1), peer(2));
         run(&mut a.0, "cell.set", json!({"cell": "A1", "input": "7"}));
