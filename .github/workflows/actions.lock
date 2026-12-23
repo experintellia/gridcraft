@@ -16,7 +16,11 @@ workflows:
     '.github/workflows/packaging-lint.yml':
         - 'actions/checkout@v7.0.1'
         - 'step-security/harden-runner@v2.22.4'
+    '.github/workflows/release-webxdc.yml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/sonarcloud.yml': []
+    '.github/workflows/webxdc-preview.yml':
+        - 'actions/checkout@v7.0.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
