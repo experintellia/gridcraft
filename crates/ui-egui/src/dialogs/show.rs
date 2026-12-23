@@ -16,6 +16,25 @@ use super::zoom::zoom;
 use super::{Dialog, Field, Json, Key, Map, RefPick, SheetApp, json, vec2};
 use gridcraft_engine::model::PageOrder;
 
+const GO_TO_SPECIAL_VALUE_TYPES: [(&str, &str); 4] = [("numbers", "Numbers"), ("text", "Text"), ("logicals", "Logical"), ("errors", "Errors")];
+
+fn go_to_special_includes(d: &Dialog, value_type: &str) -> bool {
+    d.values.get(value_type).and_then(Json::as_bool).unwrap_or(true)
+}
+
+fn go_to_special_params(d: &Dialog) -> Json {
+    let kind = d.values.get("kind").and_then(Json::as_str).unwrap_or("blanks");
+    let mut params = json!({"kind": kind});
+    if matches!(kind, "constants" | "formulas") {
+        let types: Vec<_> =
+            GO_TO_SPECIAL_VALUE_TYPES.iter().filter_map(|&(value_type, _)| go_to_special_includes(d, value_type).then_some(value_type)).collect();
+        if types.len() != GO_TO_SPECIAL_VALUE_TYPES.len() {
+            params["valueTypes"] = json!(types);
+        }
+    }
+    params
+}
+
 /// Builds the command params from form values for dialogs that need translation.
 /// The parameters OK sends to the dialog's command: its field values, reshaped per dialog.
 /// Unchanged hyperlink display text is omitted so its number or formula stays intact.
@@ -58,6 +77,7 @@ pub(crate) fn build_params(d: &Dialog) -> Json {
                 }
             }
         }
+        "goToSpecial" => v = go_to_special_params(d),
         "fromClipboard" => {
             let delimiter = match d.values.get("separator").and_then(Json::as_str) {
                 Some("semicolon") => ";",
@@ -158,6 +178,10 @@ fn command_error(app: &mut SheetApp, d: &mut Dialog, e: String) {
 pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
     let Some(mut d) = app.dialog.take() else { return };
     let home = app.ui_window();
+    if d.name == "createFromSelection" {
+        show_create_from_selection(app, ctx, d);
+        return;
+    }
     // The macro step editor is a large resizable window of its own.
     if d.name == "macroEditor" {
         let mut open = true;
@@ -377,17 +401,9 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                     }
                 }
                 "saveChanges" => {
-                    ui.label(format!("Do you want to save the changes you made to {}?", d.values.get("title").and_then(Json::as_str).unwrap_or("this workbook")));
-                    let quitting = d.values.get("quit").and_then(Json::as_bool) == Some(true);
-                    ui.horizontal(|ui| {
-                        for (label, answer) in
-                            [("Don't Save", crate::SaveAnswer::DontSave), ("Cancel", crate::SaveAnswer::Cancel), ("Save", crate::SaveAnswer::Save)]
-                        {
-                            if ui.button(label).clicked() && app.answer_save_changes(answer, quitting, ui.ctx()) {
-                                open = false;
-                            }
-                        }
-                    });
+                    if save_changes_form(app, ui, &d) {
+                        open = false;
+                    }
                 }
                 "saveLoss" => {
                     let lang = app.ui.language;
@@ -401,36 +417,16 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                             ("Save Anyway", crate::SaveLossAnswer::Anyway),
                             ("Save as GridCraft Workbook…", crate::SaveLossAnswer::Json),
                         ] {
+                            if answer == crate::SaveLossAnswer::Json && pending.as_ref().is_some_and(|p| !p.losses.offers_native_alternative()) {
+                                continue;
+                            }
                             if ui.button(lang.tr(label)).clicked() && pending.clone().is_none_or(|p| app.answer_save_loss(answer, p, ui.ctx())) {
                                 open = false;
                             }
                         }
                     });
                 }
-                "replaceWorkbook" => {
-                    let lang = app.ui.language;
-                    ui.label(lang.tr("The file replaces this workbook for everyone in the chat. Undo brings the workbook back."));
-                    ui.add_space(8.0);
-                    let file = d.values.get("base64").and_then(Json::as_str).and_then(gridcraft_engine::io::base64_decode);
-                    ui.horizontal(|ui| {
-                        if ui.button(lang.tr(if file.is_some() { "Replace" } else { "Choose File…" })).clicked() {
-                            confirm = true;
-                        }
-                        if ui.button(lang.tr("Cancel")).clicked() {
-                            open = false;
-                        }
-                    });
-                    if confirm {
-                        match (file, &app.services.inbox) {
-                            (Some(bytes), Some(inbox)) => {
-                                let name = d.values.get("name").and_then(Json::as_str).unwrap_or("Book.xlsx").to_string();
-                                inbox.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push((name, bytes));
-                                ctx.request_repaint();
-                            }
-                            _ => app.open_dialog("open", json!({"confirmed": true})),
-                        }
-                    }
-                }
+                "replaceWorkbook" => replace_workbook_form(app, ui, &d, &mut confirm, &mut open),
                 "start" => {
                     ui.heading("Start a new workbook");
                     ui.horizontal_wrapped(|ui| {
@@ -489,7 +485,7 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
             super::function_arguments::closed(app, &d);
         }
     }
-    if confirm && d.name == "insertPicture" && d.picture_target != app.view_key() {
+    if confirm && d.name == "insertPicture" && d.view_target != app.view_key() {
         app.message = Some((d.title.clone(), "Return to the original worksheet to insert this picture, or cancel and choose another cell.".into()));
         confirm = false;
     }
@@ -511,24 +507,10 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
         app.message = Some((d.title.clone(), crate::clean_error(&e)));
         confirm = false;
     }
-    // One shared workbook (webxdc): the host opens files itself. Hand it the decrypted file; the
-    // password never leaves this dialog.
-    if confirm && d.name == "openPassword" && app.services.single_document {
-        confirm = false;
-        match decrypt_for_host(app, &d) {
-            Ok(()) => {
-                open = false;
-                ctx.request_repaint();
-            }
-            Err(e) => {
-                d.values.insert("password".into(), json!(""));
-                app.message = Some((d.title.clone(), crate::clean_error(&e)));
-            }
-        }
-    }
+    host_open_password(app, ctx, &mut d, &mut confirm, &mut open);
     if confirm && let Some(cmd) = d.command {
         let params = build_params(&d);
-        match app.run(cmd, params) {
+        match d.validate_page_setup_target(app).and_then(|()| app.run(cmd, params)) {
             Ok(r) => {
                 open = false;
                 if d.name == "solver" {
@@ -617,6 +599,15 @@ pub(super) fn ok_cancel(ui: &mut egui::Ui, confirm: &mut bool, open: &mut bool) 
 
 /// Like [`ok_cancel`], but OK (and Enter) do nothing while `enabled` is false.
 pub(super) fn ok_cancel_enabled(ui: &mut egui::Ui, confirm: &mut bool, open: &mut bool, enabled: bool) {
+    ok_cancel_row(ui, confirm, open, enabled, false);
+}
+
+/// Lets the focused Cancel button see Enter before the dialog's default confirmation.
+pub(super) fn ok_cancel_with_button_priority(ui: &mut egui::Ui, confirm: &mut bool, open: &mut bool) {
+    ok_cancel_row(ui, confirm, open, true, true);
+}
+
+fn ok_cancel_row(ui: &mut egui::Ui, confirm: &mut bool, open: &mut bool, enabled: bool, button_priority: bool) {
     ui.add_space(8.0);
     // A row as tall as the buttons: a right-to-left layout straight in the window takes all the
     // height it is offered, which stretched every form dialog to the screen's height.
@@ -627,11 +618,14 @@ pub(super) fn ok_cancel_enabled(ui: &mut egui::Ui, confirm: &mut bool, open: &mu
             let ok =
                 ui.add_enabled(enabled, egui::Button::new(egui::RichText::new(format!("   {}   ", lang.tr("OK"))).color(t.on_accent)).fill(t.accent));
             // Consume Enter so a newly opened error message cannot dismiss itself (#2189).
-            let enter = enabled && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Enter));
-            if enabled && (ok.clicked() || enter) {
+            let consume_enter = |ui: &mut egui::Ui| enabled && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Enter));
+            let early_enter = !button_priority && consume_enter(ui);
+            let cancel = ui.button(format!(" {} ", lang.tr("Cancel"))).clicked();
+            let enter = early_enter || (button_priority && consume_enter(ui));
+            if enabled && (ok.clicked() || enter) && !(button_priority && cancel) {
                 *confirm = true;
             }
-            if ui.button(format!(" {} ", lang.tr("Cancel"))).clicked() {
+            if cancel {
                 *open = false;
             }
         });
@@ -640,7 +634,42 @@ pub(super) fn ok_cancel_enabled(ui: &mut egui::Ui, confirm: &mut bool, open: &mu
 
 fn form(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog, confirm: &mut bool, open: &mut bool) {
     form_fields(app, ui, d);
+    if d.name == "goToSpecial" && matches!(d.values.get("kind").and_then(Json::as_str), Some("constants" | "formulas")) {
+        ui.separator();
+        let lang = crate::i18n::current(ui.ctx());
+        ui.horizontal_wrapped(|ui| {
+            for (value_type, label) in GO_TO_SPECIAL_VALUE_TYPES {
+                let mut checked = go_to_special_includes(d, value_type);
+                if ui.checkbox(&mut checked, lang.tr(label)).changed() {
+                    d.set_value(value_type, json!(checked));
+                }
+            }
+        });
+    }
     ok_cancel(ui, confirm, open);
+}
+
+fn show_create_from_selection(app: &mut SheetApp, ctx: &egui::Context, mut d: Dialog) {
+    let home = app.ui_window();
+    let mut open = true;
+    let mut confirm = false;
+    egui::Modal::new(egui::Id::unique("gridcraft.create_from_selection")).show(ctx, |ui| {
+        ui.set_width(250.0);
+        ui.heading(app.ui.language.tr(&d.title));
+        form_fields(app, ui, &mut d);
+        ok_cancel_enabled(ui, &mut confirm, &mut open, d.has_name_selection_edge());
+    });
+    if !open || crate::framework::escape_pressed(ctx) {
+        return;
+    }
+    if confirm {
+        let result = d.validate_name_selection(app).and_then(|()| app.run("formulas.createFromSelection", build_params(&d)));
+        match result {
+            Ok(_) => return,
+            Err(error) => command_error(app, &mut d, error),
+        }
+    }
+    app.return_dialog(home, d);
 }
 
 /// Gives keyboard focus to the first text or number field the first time a form is drawn. A
@@ -741,7 +770,10 @@ pub(super) fn form_fields(app: &SheetApp, ui: &mut egui::Ui, d: &mut Dialog) {
                         // Typed values count straight away: otherwise Enter or OK in the same frame
                         // confirms the old value, because a number field only commits when it loses focus.
                         let r = ui.add(egui::DragValue::new(&mut n).speed(0.5).update_while_editing(true)).labelled_by(label.id);
-                        take_first_focus(d, &r);
+                        // Later Page Setup margins must not replace the first margin's initial focus request.
+                        if d.name != "pageSetup" || key == "left" {
+                            take_first_focus(d, &r);
+                        }
                         if r.changed() {
                             d.values.insert(key.into(), json!(n));
                         }
@@ -848,4 +880,67 @@ fn decrypt_for_host(app: &mut SheetApp, d: &Dialog) -> Result<(), String> {
     let inbox = app.services.inbox.as_ref().ok_or("This app can't open files.")?;
     inbox.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push((field("name").to_string(), plain));
     Ok(())
+}
+
+/// Save Changes?: Don't Save, Cancel or Save. Returns whether the answer closes the dialog. Its labels are
+/// translated: the fork's catalogs name Cancel (webxdc's Replace Workbook dialog).
+fn save_changes_form(app: &mut SheetApp, ui: &mut egui::Ui, d: &Dialog) -> bool {
+    ui.label(format!("Do you want to save the changes you made to {}?", d.values.get("title").and_then(Json::as_str).unwrap_or("this workbook")));
+    let quitting = d.values.get("quit").and_then(Json::as_bool) == Some(true);
+    let mut closed = false;
+    ui.horizontal(|ui| {
+        for (label, answer) in [("Don't Save", crate::SaveAnswer::DontSave), ("Cancel", crate::SaveAnswer::Cancel), ("Save", crate::SaveAnswer::Save)]
+        {
+            if ui.button(app.ui.language.tr(label)).clicked() && app.answer_save_changes(answer, quitting, ui.ctx()) {
+                closed = true;
+            }
+        }
+    });
+    closed
+}
+
+/// Replace Workbook (webxdc): a file replaces the chat's one workbook for everyone, once confirmed. A file
+/// already in hand (dropped) goes to the host; otherwise the picker opens.
+fn replace_workbook_form(app: &mut SheetApp, ui: &mut egui::Ui, d: &Dialog, confirm: &mut bool, open: &mut bool) {
+    let lang = app.ui.language;
+    ui.label(lang.tr("The file replaces this workbook for everyone in the chat. Undo brings the workbook back."));
+    ui.add_space(8.0);
+    let file = d.values.get("base64").and_then(Json::as_str).and_then(gridcraft_engine::io::base64_decode);
+    ui.horizontal(|ui| {
+        if ui.button(lang.tr(if file.is_some() { "Replace" } else { "Choose File…" })).clicked() {
+            *confirm = true;
+        }
+        if ui.button(lang.tr("Cancel")).clicked() {
+            *open = false;
+        }
+    });
+    if *confirm {
+        match (file, &app.services.inbox) {
+            (Some(bytes), Some(inbox)) => {
+                let name = d.values.get("name").and_then(Json::as_str).unwrap_or("Book.xlsx").to_string();
+                inbox.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push((name, bytes));
+                ui.ctx().request_repaint();
+            }
+            _ => app.open_dialog("open", json!({"confirmed": true})),
+        }
+    }
+}
+
+/// One shared workbook (webxdc): the host opens files itself. A confirmed Password dialog hands it the
+/// decrypted file; the password never leaves this dialog.
+fn host_open_password(app: &mut SheetApp, ctx: &egui::Context, d: &mut Dialog, confirm: &mut bool, open: &mut bool) {
+    if !(*confirm && d.name == "openPassword" && app.services.single_document) {
+        return;
+    }
+    *confirm = false;
+    match decrypt_for_host(app, d) {
+        Ok(()) => {
+            *open = false;
+            ctx.request_repaint();
+        }
+        Err(e) => {
+            d.values.insert("password".into(), json!(""));
+            app.message = Some((d.title.clone(), crate::clean_error(&e)));
+        }
+    }
 }

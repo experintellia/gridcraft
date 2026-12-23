@@ -5,7 +5,7 @@ guards it. The tests are listed one per line in [`packaging/webxdc/fork-tests.tx
 run them after every upstream merge. Where no unit test fits, the row says why and what to check by hand.
 
 Status: 2026-12-08 (inventory of the 53 fork commits on `webxdc` since upstream `8ae67c5`; carried through the
-merge of upstream `main` for #26). ui-egui tests live in the `it` binary since upstream merged its test files, so
+merges of upstream `main` for #26 on 2026-12-08 and 2026-12-23). ui-egui tests live in the `it` binary since upstream merged its test files, so
 `fork-tests.txt` names them with their module (`touch_typing::…`).
 
 | Commit(s) | Fix | Regression test(s) | Notes |

@@ -372,6 +372,7 @@ pub(super) const CORE: &[(&str, &str)] = &[
     ("Maximize", "最大化"),
     ("Restore Down", "元のサイズに戻す"),
     ("Close", "閉じる"),
+    ("Exit", "終了"),
     ("Options", "オプション"),
     ("Blank workbook", "空白のブック"),
     // webxdc: the start screen and Replace with File.
