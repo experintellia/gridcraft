@@ -24,6 +24,8 @@ jobs:
 
   nightly-source-contract:
     name: Nightly source contracts (no build or signing)
+    # Upstream's native nightlies; the fork ships only the .xdc (and has no release.yml).
+    if: github.repository == 'storytold/gridcraft'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
