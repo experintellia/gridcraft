@@ -93,3 +93,14 @@ fn fork_docs_keep_agents_on_the_fork() {
     assert!(claude.contains("Never request push or write access"));
     assert!(read("README.md").contains("webxdc"));
 }
+
+/// 27ef3e49 and after (typing on phones): the text input laid over the active cell and text fields takes the tap,
+/// so the browser focuses it natively and the on-screen keyboard comes up. eframe's text agent ignores the pointer
+/// since egui 0.37, which broke a tap on the active cell until the shell turned it back on over a zone.
+#[test]
+fn the_text_input_over_a_zone_takes_the_tap() {
+    let web = read("apps/gridcraft-web/src/web.rs");
+    let cover = web.split("fn cover(").nth(1).and_then(|f| f.split("\nfn ").next()).unwrap_or_default();
+    assert!(cover.contains(r#"set_property("pointer-events", "auto")"#), "over a zone the input takes the tap");
+    assert!(cover.contains(r#"set_property("pointer-events", "none")"#), "with no zone it lets the canvas have it");
+}

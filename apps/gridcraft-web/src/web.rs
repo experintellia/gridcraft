@@ -447,8 +447,12 @@ fn cover(ctx: &egui::Context, canvas: &web_sys::HtmlCanvasElement, input: &web_s
         let _ = style.set_property("width", "1px");
         let _ = style.set_property("height", "1px");
         let _ = style.remove_property("clip-path");
+        let _ = style.set_property("pointer-events", "none");
         return;
     };
+    // eframe's text agent ignores the pointer (egui 0.37); over a zone the tap must reach it, so the
+    // browser focuses it natively and iOS raises the keyboard. The clip path keeps the rest for the canvas.
+    let _ = style.set_property("pointer-events", "auto");
     // No iOS callout on a long press. (Not `user-select: none`: iOS then types nothing into the input.)
     let _ = style.set_property("-webkit-touch-callout", "none");
     let zoom = ctx.zoom_factor();

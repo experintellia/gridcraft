@@ -84,6 +84,7 @@ cargo gridcraft-ui-egui touch_typing::a_desktop_touchscreen_lets_the_ime_go_afte
 # 5cf5676d, d1d489ec no double-tap zoom; 529ca4bf size profile; 14c6440f glow; 11c3b132 gzipped wasm;
 # 91cc99d4, a1cc0e47, 824652da fork CI; 422b3057, bcabebc7, 0e7c66d1, b820b13f fork docs
 cargo gridcraft-web pages_turn_off_double_tap_zoom_and_resize_for_the_keyboard
+cargo gridcraft-web the_text_input_over_a_zone_takes_the_tap
 cargo gridcraft-web web_builds_use_the_size_profile
 cargo gridcraft-web the_web_build_renders_with_glow
 cargo gridcraft-web the_webxdc_page_loads_the_messengers_api

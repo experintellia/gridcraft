@@ -49,4 +49,7 @@ merges of upstream `main` for #26 on 2026-12-08 and 2026-12-23). ui-egui tests l
 - **Upstream release notifications:** upstream added `notify-services.yml`, which tells ArtCraft's services about
   a release. The fork runs it only on `storytold/gridcraft`, so a fork .xdc release notifies nobody upstream
   (`fork_ci_releases_the_xdc_not_native_bundles`).
+- **Taps on the text input (2026-12-24):** egui 0.37's text agent has `pointer-events: none`, so a tap on the
+  active cell reached the canvas, not the input over it, and didn't edit. Found by the emulated-phone test of the
+  .xdc. The shell's `cover()` turns the pointer back on over a zone (`the_text_input_over_a_zone_takes_the_tap`).
 - **Web renderer:** upstream's web shell moved to wgpu; the fork keeps glow (WebGL2) for size and reach.
