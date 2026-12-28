@@ -290,7 +290,7 @@ impl Webxdc {
         // Wake for the heartbeat and to drop members who left.
         ctx.request_repaint_after(std::time::Duration::from_millis(1_000));
         let Some(d) = session.active().filter(|d| d.uid == self.collab.doc()) else { return };
-        let here = Presence { id: self.me.clone(), name: session.prefs.user_name.clone(), sheet: d.wb.active_sheet, sel: d.selection.clone() };
+        let here = Presence { id: self.me.clone(), name: session.prefs.user_name.clone(), sheet: d.wb.active_sheet(), sel: d.selection.clone() };
         let now = js_sys::Date::now();
         let due = match &self.sent {
             None => true,
