@@ -29,7 +29,7 @@ jobs:
           rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
           rustup default stable
 
-      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      - uses: Swatinem/rust-cache@v2.9.2
 
       - name: Install trunk
         run: |
@@ -46,7 +46,7 @@ jobs:
 
       - name: Upload preview .xdc artifact
         id: upload_xdc
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: preview-xdc
           path: dist-xdc/gridcraft.xdc
@@ -55,7 +55,7 @@ jobs:
       - name: Post sticky PR comment with preview link
         # A pull request from another fork gets a read-only token: no comment, the artifact stays.
         if: github.event.pull_request.head.repo.full_name == github.repository
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v2.9.4
         with:
           header: xdc-preview
           message: |
