@@ -91,3 +91,7 @@ cargo gridcraft-web the_webxdc_page_loads_the_messengers_api
 cargo gridcraft-web the_xdc_stores_gzipped_wasm_and_names_the_fork
 cargo gridcraft-web fork_ci_releases_the_xdc_not_native_bundles
 cargo gridcraft-web fork_docs_keep_agents_on_the_fork
+
+# ArtCraft branding removed (docs/brand terms for modified versions); check-branding.sh checks the .xdc
+cargo gridcraft-web the_artcraft_branding_stays_out
+cargo gridcraft-ui-egui file_menu::about_says_this_is_an_unofficial_port

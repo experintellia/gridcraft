@@ -30,6 +30,7 @@ merges of upstream `main` for #26 on 2026-12-08 and 2026-12-23). ui-egui tests l
 | 611bc8bb | Startup timing report in the console | none | Manual only: browser console |
 | 91cc99d4, a1cc0e47, 824652da | Fork CI: release and preview `gridcraft.xdc`, no native releases, no SonarCloud | `fork_ci_releases_the_xdc_not_native_bundles` | Packaging check |
 | 422b3057, bcabebc7, 0e7c66d1, b820b13f | Fork docs: PRs and issues go to the fork, never ask for upstream access | `fork_docs_keep_agents_on_the_fork` | |
+| ArtCraft branding PR | Logo, `docs/brand/`, Discord and getartcraft.com links removed; About and README say it is an unofficial port | `the_artcraft_branding_stays_out`, ui-egui `about_says_this_is_an_unofficial_port` | `packaging/webxdc/check-branding.sh` checks every built .xdc. In a merge conflict keep the fork's README intro, NOTICE and About lines, and delete `docs/brand/` again |
 | 2260f795, 1141bfbf | Release changelogs | none | Docs only |
 
 ## What changed in the #26 merge (upstream `main`, 2026-12-08)

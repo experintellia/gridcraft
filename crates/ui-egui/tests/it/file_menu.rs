@@ -619,6 +619,21 @@ fn file_account_shows_the_version_and_opens_about() {
     assert_eq!(page(&h), Some("account"), "About opens over the File view, like Protect Workbook on Info");
 }
 
+/// Fork: upstream's brand terms ask a modified version to say in plain text what it is based on and to drop
+/// ArtCraft's own links. Feedback goes to the fork.
+#[test]
+fn about_says_this_is_an_unofficial_port() {
+    let mut h = harness(Services::default());
+    h.state_mut().open_dialog("about", serde_json::json!({}));
+    h.run_steps(3);
+    h.get_by_label("Unofficial webxdc port, based on GridCraft by the ArtCraft team:");
+    h.get_by_label("github.com/storytold/gridcraft");
+    h.get_by_label("github.com/experintellia/gridcraft/issues");
+    for gone in ["Part of ArtCraft", "getartcraft", "Discord"] {
+        assert!(h.query_all_by_label_contains(gone).next().is_none(), "About still shows {gone}");
+    }
+}
+
 #[test]
 fn export_as_pdf_is_delivered_as_a_download() {
     let files = Arc::new(Mutex::new(Vec::<(String, Vec<u8>)>::new()));

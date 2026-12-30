@@ -40,5 +40,6 @@ OUT="$DIST/gridcraft-$VERSION.xdc"
 rm -f "$OUT"
 # No -9: in zip 3.0 it overrides -n, which would deflate the .gz again.
 (cd "$SITE" && zip -qr -n .gz "$OUT" .)
+"$ROOT/packaging/webxdc/check-branding.sh" "$OUT"
 echo "wrote $OUT"
 ls -lh "$OUT"

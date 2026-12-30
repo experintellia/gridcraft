@@ -104,3 +104,38 @@ fn the_text_input_over_a_zone_takes_the_tap() {
     assert!(cover.contains(r#"set_property("pointer-events", "auto")"#), "over a zone the input takes the tap");
     assert!(cover.contains(r#"set_property("pointer-events", "none")"#), "with no zone it lets the canvas have it");
 }
+
+/// Branding: a modified version must not carry ArtCraft's logo or pass as its product. `check-branding.sh` looks
+/// inside the built .xdc; this catches a merge that brings the files or links back before anything is built.
+#[test]
+fn the_artcraft_branding_stays_out() {
+    assert!(!root().join("docs/brand").exists(), "upstream's brand files came back with a merge");
+    assert!(read("packaging/webxdc/package.sh").contains("check-branding.sh"), "package.sh checks the built .xdc");
+    let readme = read("README.md");
+    let intro = readme.split("\n## ").next().unwrap_or_default();
+    assert!(intro.contains("Unofficial webxdc port, based on GridCraft by the ArtCraft team"));
+    for vendor in ["Microsoft", "Excel", "Adobe"] {
+        assert!(!intro.contains(vendor), "README intro names {vendor}");
+    }
+    let mut dirs = vec![root().join("crates"), root().join("apps/gridcraft/src"), root().join("apps/gridcraft-web/src")];
+    let mut files = vec![root().join("README.md"), root().join("NOTICE"), root().join("ATTRIBUTION.md")];
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(&dir).expect("source directory").flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                // Tests name the links to say they are gone.
+                if path.file_name().is_some_and(|n| n != "tests") {
+                    dirs.push(path);
+                }
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                files.push(path);
+            }
+        }
+    }
+    for file in files {
+        let text = std::fs::read_to_string(&file).unwrap_or_default().to_lowercase();
+        for link in ["getartcraft", "discord.gg", "part of artcraft", "docs/brand"] {
+            assert!(!text.contains(link), "{} has {link}", file.display());
+        }
+    }
+}
