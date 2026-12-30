@@ -26,10 +26,12 @@ found "a Discord link" -iE 'discord\.(gg|com)|discordapp\.com'
 # The mark's outline, which is also the first glyph of the wordmark, and the brand file names.
 found "the ArtCraft logo (SVG)" -F 'M104.28,49.49L81.55,0'
 found "an ArtCraft brand file" -iE 'artcraft-(logo|mark)'
-# 24 bytes of image data from each upstream PNG: logo, logo-white, mark, mark-black.
-for png in 80c406b0015cd718326949679c98f8da7bce35e7dd0b0000 6132106cab25b5a4ebaa4a708099045b56779f73eee7ae02 \
-  9f84ea67fd5cd718fb55929dbcd97150d59af7ba9f675601 b29b5bbd0c013c8f0c8038776f82b6045b5f14f17170ceef; do
-  found "the ArtCraft logo (PNG)" -P "$(sed 's/../\\x&/g' <<<"$png")"
+# 12 bytes of image data from each upstream PNG: logo, logo-white, mark, mark-black.
+for png in '\x80\xc4\x06\xb0\x01\x5c\xd7\x18\x32\x69\x49\x67' \
+  '\x61\x32\x10\x6c\xab\x25\xb5\xa4\xeb\xaa\x4a\x70' \
+  '\x9f\x84\xea\x67\xfd\x5c\xd7\x18\xfb\x55\x92\x9d' \
+  '\xb2\x9b\x5b\xbd\x0c\x01\x3c\x8f\x0c\x80\x38\x77'; do
+  found "the ArtCraft logo (PNG)" -P "$png"
 done
 
 for f in LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md; do
