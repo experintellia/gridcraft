@@ -1,0 +1,78 @@
+# Regression tests that pin this fork's own fixes; packaging/webxdc/fork-tests.sh runs them and
+# fails when one no longer exists or fails. docs/fork-patches.md says which fix each one pins.
+#
+# One per line: `cargo <package> <exact test name as cargo test -- --list prints it>` or
+# `node <path to a node:test file>`. `#` starts a comment. Every fork-only fix adds its test here
+# in the same pull request.
+#
+# Seeded with every test the fork added since its merge base with upstream, grouped by file.
+
+# apps/gridcraft-web/src/collab.rs
+cargo gridcraft-web collab::tests::concurrent_edits_converge
+cargo gridcraft-web collab::tests::a_reorder_behind_snapshots_rolls_back_and_replays
+cargo gridcraft-web collab::tests::zoom_is_each_members_own
+cargo gridcraft-web collab::tests::paste_ships_the_workbook_it_left
+cargo gridcraft-web collab::tests::passwords_stay_here
+cargo gridcraft-web collab::tests::undo_takes_back_only_your_own_changes
+cargo gridcraft-web collab::tests::redo_after_undo
+cargo gridcraft-web collab::tests::undo_is_refused_when_someone_changed_the_same_cell_since
+cargo gridcraft-web collab::tests::undo_with_nothing_of_your_own_does_nothing
+cargo gridcraft-web collab::tests::undo_converges_when_ops_arrive_late
+cargo gridcraft-web collab::tests::undoing_an_open_puts_the_workbook_back
+cargo gridcraft-web collab::tests::hostile_patches_are_refused
+cargo gridcraft-web collab::tests::hostile_ops_are_skipped
+cargo gridcraft-web collab::tests::opening_a_file_replaces_the_shared_workbook
+cargo gridcraft-web collab::tests::a_rename_reaches_everyone
+cargo gridcraft-web collab::tests::garbage_updates_are_ignored
+cargo gridcraft-web collab::tests::a_new_chat_has_no_workbook_until_someone_starts_one
+
+# crates/engine/src/io.rs
+cargo gridcraft-engine io::tests::base64_round_trips_every_byte_and_refuses_other_characters
+
+# crates/engine/src/tests.rs
+cargo gridcraft-engine tests::rename_titles_an_unsaved_workbook
+
+# crates/ui-egui/tests/file_menu.rs
+cargo gridcraft-ui-egui a_single_document_host_offers_no_other_workbooks
+cargo gridcraft-ui-egui the_start_screen_offers_a_blank_workbook_or_a_file
+
+# crates/ui-egui/tests/open_encrypted.rs
+cargo gridcraft-ui-egui a_single_document_host_gets_the_decrypted_file_not_the_password
+cargo gridcraft-ui-egui a_password_file_picked_on_the_start_screen_asks_before_replacing_a_new_workbook
+
+# crates/ui-egui/tests/phone_width.rs
+cargo gridcraft-ui-egui the_ribbon_tabs_swipe_sideways
+cargo gridcraft-ui-egui the_command_palette_fits
+cargo gridcraft-ui-egui the_formula_field_keeps_its_width
+cargo gridcraft-ui-egui fx_goes_before_the_name_box
+cargo gridcraft-ui-egui a_hidden_name_box_forgets_what_was_typed
+cargo gridcraft-ui-egui a_formula_bar_with_no_room_does_not_panic
+
+# crates/ui-egui/tests/touch_typing.rs
+cargo gridcraft-ui-egui a_tap_on_the_active_cell_edits_it_with_the_keyboard_up
+cargo gridcraft-ui-egui a_tap_elsewhere_only_selects
+cargo gridcraft-ui-egui a_tap_on_the_formula_bar_keeps_the_keyboard_up
+cargo gridcraft-ui-egui a_mouse_click_on_the_active_cell_does_not_edit_even_after_a_touch
+cargo gridcraft-ui-egui a_tap_on_the_text_input_over_the_active_cell_edits_it
+cargo gridcraft-ui-egui no_text_input_over_an_active_cell_scrolled_out_of_view
+cargo gridcraft-ui-egui checkbox_cells_keep_their_tap
+cargo gridcraft-ui-egui a_tap_reported_while_editing_does_not_edit_again_afterwards
+cargo gridcraft-ui-egui enter_after_a_tap_started_edit_keeps_the_keyboard_up_for_the_next_cell
+cargo gridcraft-ui-egui a_tap_elsewhere_lets_the_kept_keyboard_go
+cargo gridcraft-ui-egui enter_without_touch_lets_the_ime_go
+cargo gridcraft-ui-egui a_tap_on_the_text_input_over_the_name_box_focuses_it
+cargo gridcraft-ui-egui a_tap_on_the_text_input_over_a_dialog_field_focuses_it
+cargo gridcraft-ui-egui no_text_input_over_a_field_a_dialog_covers
+cargo gridcraft-ui-egui no_text_input_over_a_field_a_popup_covers_in_part
+cargo gridcraft-ui-egui a_tap_on_the_text_input_over_the_active_cell_still_edits_it
+cargo gridcraft-ui-egui a_drag_from_the_text_input_over_the_active_cell_pans
+cargo gridcraft-ui-egui a_long_press_on_the_text_input_over_the_active_cell_opens_the_context_menu
+cargo gridcraft-ui-egui a_long_press_on_the_text_input_over_the_active_cell_then_a_drag_selects
+cargo gridcraft-ui-egui a_long_press_then_a_drag_selects
+cargo gridcraft-ui-egui a_long_press_lifted_still_opens_the_context_menu
+cargo gridcraft-ui-egui the_text_input_covers_most_of_the_active_cell
+cargo gridcraft-ui-egui a_filter_header_keeps_its_tap
+cargo gridcraft-ui-egui enter_after_a_formula_keeps_the_keyboard_up
+cargo gridcraft-ui-egui a_composing_keyboard_types_into_the_next_cell
+cargo gridcraft-ui-egui the_text_input_stays_over_the_next_cell_while_the_keyboard_is_kept_up
+cargo gridcraft-ui-egui a_desktop_touchscreen_lets_the_ime_go_after_enter

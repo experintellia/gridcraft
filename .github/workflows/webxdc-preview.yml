@@ -44,6 +44,9 @@ jobs:
           mkdir -p dist-xdc
           cp "$DIST/gridcraft-$VERSION.xdc" dist-xdc/gridcraft.xdc
 
+      - name: Check the .xdc (packaging/webxdc/check-xdc.sh)
+        run: packaging/webxdc/check-xdc.sh dist-xdc/gridcraft.xdc gridcraft
+
       - name: Upload preview .xdc artifact
         id: upload_xdc
         uses: actions/upload-artifact@v4
